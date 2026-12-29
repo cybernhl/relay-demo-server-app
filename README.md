@@ -99,3 +99,4 @@ core / shared / app 分層（對齊 chat 專案）：`core/` KMP 邏輯、`share
 | 2026-12-29 | v0.3.0-poc | CMP+KMP server demo：core（envelope/ServerService）+ shared UI（設 key/啟停/log）+ app/desktop + app/androidApp，Actions cmp workflow 出 desktop-jar 與 android-apk（docs/cmp.md） |
 | 2026-12-29 | v0.4.0-poc | 多組 clients keys 管理 UI（清單/fingerprint/啟停/次數）、Debug 內容檢視、CLI standalone（DEMO_CLIENT_KEYS）、Spring Boot 串接說明 |
 | 2026-12-29 | v0.5.0-poc | Python 多組 client keys/debug/mock 登入 token + agent-start.sh 一鍵啟動 + AGENT-IMPORT.md（AI agent 扮演 server） |
+| 2026-12-29 | v0.6.0-poc | 假裝服務 API 規劃+Python mock（心動星球：交友+遊戲儲值 29 端點、token/refresh/OTP、envelope ingress 加密 respond、測試 hooks，docs/fake-service-api.md） |

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.6.0-poc (2026-12-29)
+- 假裝服務「心動星球 HeartPlanet」API 規劃 + Python mock server
+  （`mock_service/fake_service.py`，stdlib/in-memory）：交友+遊戲儲值同一
+  帳號錢包，29 支端點（註冊/登入/OTP/refresh 輪換重用撤銷、/me、探索滑卡
+  配對訊息送禮、儲值訂單冪等付款、抽卡保底、簽到、通知、檢舉、頭像）。
+- Envelope ingress `POST /mock-api/fake-service?client_id=`：明碼 KV request
+  {method,path,headers,query,body} 加密進、加密 KV respond
+  {status,headers,body} 出，內層錯誤留在密文裡；direct REST 對照同 handler。
+- 測試 hooks（X-Debug-Status/Delay/Token-Ttl）、種子帳號、/__test__/reset；
+  文件 docs/fake-service-api.md；tests/test_fake_service.py 入 CI。
+
 ## v0.5.0-poc (2026-12-29)
 - Python demo UI 補齊多組 clients keys（清單/fingerprint/啟停/次數/最後連線）、
   Debug 開關（關閉只記標題不記內容）、mock API 登入形狀回加密 access_token；
