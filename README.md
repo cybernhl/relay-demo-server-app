@@ -1,7 +1,7 @@
 # relay-demo-server-app
 
 ![CI](https://github.com/cybernhl/relay-demo-server-app/actions/workflows/ci.yml/badge.svg)
-Version: v0.4.0-poc
+Version: v0.5.0-poc
 
 Demo server application built on the server SDK — example processing
 service with prepare/response callbacks.
@@ -38,6 +38,13 @@ relay-demo-server-app/
 | `app/demo_ui.py` / `envelope.py` | key 加密 demo UI（key 只在記憶體）與密文 envelope |
 | `run.sh` | 一鍵啟動/檢查；正式啟動需 server SDK 在 PYTHONPATH |
 
+## 快速開始：AI agent 一鍵扮演 server（Python PoC）
+```bash
+./agent-start.sh          # server-sdk(sibling 自動接) + UI/CLI + 多組 client keys + debug + mock API
+./agent-start.sh --cli    # headless
+```
+其他 AI agent 匯入說明（角色/環境變數/API/流程/邊界/不要做的事）：[AGENT-IMPORT.md](AGENT-IMPORT.md)。
+
 ## 快速開始：key 加密 demo UI（Sit 流程）
 ```bash
 ./run.sh --ui             # http://127.0.0.1:8791/（--host/--port 可改）
@@ -72,6 +79,7 @@ core / shared / app 分層（對齊 chat 專案）：`core/` KMP 邏輯、`share
 
 ## 文件索引
 
+- [AGENT-IMPORT.md](AGENT-IMPORT.md)：AI agent 快速扮演 server 端
 - [docs/README.md](docs/README.md)：文件總索引
 - [docs/usage.md](docs/usage.md)：使用說明
 - [docs/CHANGELOG.md](docs/CHANGELOG.md)：變更歷史
@@ -90,3 +98,4 @@ core / shared / app 分層（對齊 chat 專案）：`core/` KMP 邏輯、`share
 | 2026-12-29 | v0.2.0-poc | key 加密 demo web UI：設定 key（記憶體 only）、加密 client 明碼 request、解密加密 respond、內建 mock API server、每步驟即時顯示、真 SDK facade 偵測標示 |
 | 2026-12-29 | v0.3.0-poc | CMP+KMP server demo：core（envelope/ServerService）+ shared UI（設 key/啟停/log）+ app/desktop + app/androidApp，Actions cmp workflow 出 desktop-jar 與 android-apk（docs/cmp.md） |
 | 2026-12-29 | v0.4.0-poc | 多組 clients keys 管理 UI（清單/fingerprint/啟停/次數）、Debug 內容檢視、CLI standalone（DEMO_CLIENT_KEYS）、Spring Boot 串接說明 |
+| 2026-12-29 | v0.5.0-poc | Python 多組 client keys/debug/mock 登入 token + agent-start.sh 一鍵啟動 + AGENT-IMPORT.md（AI agent 扮演 server） |

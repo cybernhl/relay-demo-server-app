@@ -16,3 +16,4 @@ build/
 */build/
 app/*/build/
 local.properties
+.agent-keys.env

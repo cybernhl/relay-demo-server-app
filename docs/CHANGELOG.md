@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.5.0-poc (2026-12-29)
+- Python demo UI 補齊多組 clients keys（清單/fingerprint/啟停/次數/最後連線）、
+  Debug 開關（關閉只記標題不記內容）、mock API 登入形狀回加密 access_token；
+  encrypt/decrypt 帶 client_id，多組時不帶明確報錯；舊單組 /api/key 相容。
+- `agent-start.sh` 一鍵啟動：自動接 sibling relay-sdk-server PYTHONPATH、
+  未設 DEMO_CLIENT_KEYS 自動產生 demo-client-1/2 示範組寫 .agent-keys.env
+  （600/gitignore、只印 fingerprint）、--cli headless、--host/--port。
+- `AGENT-IMPORT.md`：AI agent 扮演 api relay server 的角色/啟動/環境變數/
+  API/流程/邊界/不要做的事；實跑驗證登入全流程（加密→mock→解密拿 token）。
+
 ## 2026-12-29 流程標示更正
 - 流程標示更正：server-sdk 解密 respond，Debug 可看解密內容，解密結果給 client-sdk，demo-client 看到 body 內 access_token。
 

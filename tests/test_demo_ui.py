@@ -40,6 +40,48 @@ def test_state_flow_and_mock():
     state.clear_key()
     assert state.key_status()["key_set"] is False
 
+
+def test_multi_client_keys_debug_and_login():
+    import os
+    from app.demo_ui import state_from_env
+    os.environ["DEMO_CLIENT_KEYS"] = "client-a:key-a-test,client-b:key-b-test"
+    os.environ["DEMO_DEBUG"] = "1"
+    st = state_from_env()
+    clients = st.list_clients()
+    assert [c["client_id"] for c in clients] == ["client-a", "client-b"]
+    assert "key-a-test" not in json.dumps(st.snapshot())
+    # login flow per client; keys isolated
+    env = st.encrypt_request('{"username":"sit","password":"pw"}', "client-a")
+    resp_env = st.mock_api(env)  # no id: trial-decrypt finds client-a
+    plain = json.loads(st.decrypt_respond(resp_env, "client-a"))
+    assert plain["access_token"].startswith("demo-") and plain["username"] == "sit"
+    assert "pw" not in json.dumps(plain)
+    try:
+        st.decrypt_respond(resp_env, "client-b")
+    except EnvelopeError:
+        pass
+    else:
+        raise AssertionError("client-b key must not decrypt client-a respond")
+    # ambiguous without client_id (no default) must be explicit error
+    try:
+        st.encrypt_request("hello")
+    except KeyNotSet:
+        pass
+    else:
+        raise AssertionError("multi-key encrypt without client_id must raise")
+    # debug off: payloads not recorded
+    st.set_debug(False)
+    st.encrypt_request('{"secret":"x"}', "client-b")
+    assert all("secret" not in e["payload"] for e in st.events[-1:])
+    # disabled client rejected
+    st.set_client_enabled("client-b", False)
+    try:
+        st.encrypt_request("hello", "client-b")
+    except KeyNotSet:
+        pass
+    else:
+        raise AssertionError("disabled client must be rejected")
+
 if __name__ == "__main__":
-    test_envelope_roundtrip_and_tamper(); test_state_flow_and_mock()
+    test_envelope_roundtrip_and_tamper(); test_state_flow_and_mock(); test_multi_client_keys_debug_and_login()
     print("ok")

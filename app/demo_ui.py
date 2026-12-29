@@ -18,6 +18,8 @@ logged (request logs carry method + path + status only).
 """
 import importlib.util
 import json
+import os
+import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,11 +32,17 @@ class KeyNotSet(RuntimeError):
 
 
 class DemoState:
-    """In-memory key + step events shown in the UI."""
+    """In-memory multi-client keys + step events shown in the UI.
 
-    def __init__(self):
+    Each client_id has its own key; keys never leave this process
+    (snapshots carry fingerprints only). Debug off = events keep
+    titles only, no plain/cipher payloads recorded.
+    """
+
+    def __init__(self, debug=True):
         self._lock = threading.Lock()
-        self._key = None
+        self._clients = {}  # id -> {name,key,enabled,count,last}
+        self.debug = debug
         self.events = []
 
     def _event(self, kind, title, payload=""):
@@ -42,74 +50,155 @@ class DemoState:
             self.events.append({
                 "time": time.strftime("%H:%M:%S"),
                 "kind": kind, "title": title,
-                "payload": str(payload)[:2000],
+                "payload": str(payload)[:2000] if self.debug else "",
             })
             del self.events[:-100]
 
-    def set_key(self, key):
+    # --- client key management ---
+    def upsert_client(self, client_id, key, name=None):
+        if not isinstance(client_id, str) or not client_id.strip():
+            raise ValueError("client_id must be a non-empty string")
         if not isinstance(key, str) or not key:
             raise ValueError("key must be a non-empty string")
+        client_id = client_id.strip()
         with self._lock:
-            self._key = key
-        self._event("key", "key 已設定（只存記憶體，不落 repo、不印 log）",
+            old = self._clients.get(client_id, {})
+            self._clients[client_id] = {
+                "name": name or old.get("name") or client_id, "key": key,
+                "enabled": old.get("enabled", True),
+                "count": old.get("count", 0), "last": old.get("last")}
+        self._event("key", f"client {client_id} key 已設定（只存記憶體）",
                     f"fingerprint={key_fingerprint(key)} length={len(key)}")
+        return self.list_clients()
+
+    def remove_client(self, client_id):
+        with self._lock:
+            self._clients.pop(client_id, None)
+        self._event("key", f"client {client_id} 已刪除")
+        return self.list_clients()
+
+    def set_client_enabled(self, client_id, enabled):
+        with self._lock:
+            if client_id not in self._clients:
+                raise ValueError(f"unknown client: {client_id}")
+            self._clients[client_id]["enabled"] = bool(enabled)
+        return self.list_clients()
+
+    def list_clients(self):
+        with self._lock:
+            return [{"client_id": cid, "name": c["name"],
+                     "fingerprint": key_fingerprint(c["key"]),
+                     "enabled": c["enabled"], "request_count": c["count"],
+                     "last_seen": c["last"]}
+                    for cid, c in sorted(self._clients.items())]
+
+    def set_debug(self, enabled):
+        self.debug = bool(enabled)
+        self._event("debug", f"debug {'開啟：記錄明碼/密文內容' if self.debug else '關閉：只記步驟標題'}")
+        return {"debug": self.debug}
+
+    # --- legacy single-key API (client_id="default") ---
+    def set_key(self, key):
+        self.upsert_client("default", key)
         return self.key_status()
 
     def clear_key(self):
         with self._lock:
-            self._key = None
+            self._clients.pop("default", None)
         self._event("key", "key 已清除")
         return self.key_status()
 
     def key_status(self):
         with self._lock:
-            key = self._key
-        if key is None:
+            c = self._clients.get("default")
+        if c is None:
             return {"key_set": False, "fingerprint": None, "key_length": 0}
-        return {"key_set": True, "fingerprint": key_fingerprint(key),
-                "key_length": len(key)}
+        return {"key_set": True, "fingerprint": key_fingerprint(c["key"]),
+                "key_length": len(c["key"])}
 
-    def _require_key(self):
+    def _resolve(self, client_id):
+        """Return (client_id, key). No id: default, else sole enabled."""
         with self._lock:
-            key = self._key
-        if key is None:
-            raise KeyNotSet("server 尚未設定 key：請先在 server UI 設定一組 key")
-        return key
+            clients = dict(self._clients)
+        if client_id:
+            c = clients.get(client_id)
+            if c is None:
+                raise KeyNotSet(f"unknown client: {client_id}（先在 server UI/環境變數建此 client）")
+            if not c["enabled"]:
+                raise KeyNotSet(f"client {client_id} 已停用")
+            return client_id, c["key"]
+        if "default" in clients and clients["default"]["enabled"]:
+            return "default", clients["default"]["key"]
+        enabled = [(i, c) for i, c in clients.items() if c["enabled"]]
+        if len(enabled) == 1:
+            return enabled[0][0], enabled[0][1]["key"]
+        if not enabled:
+            raise KeyNotSet("server 尚未設定任何 client key：請先設定 key")
+        raise KeyNotSet("多組 client keys：request 需帶 client_id 指明用哪一組")
 
-    def encrypt_request(self, plain):
+    def _touch(self, client_id):
+        with self._lock:
+            c = self._clients.get(client_id)
+            if c:
+                c["count"] += 1
+                c["last"] = time.strftime("%H:%M:%S")
+
+    def encrypt_request(self, plain, client_id=None):
         if not isinstance(plain, str) or plain == "":
             raise ValueError("plain request must be a non-empty string")
-        key = self._require_key()
+        cid, key = self._resolve(client_id)
         envelope = encrypt_text(key, plain)
-        self._event("encrypt", "收到 client 明碼 request → 用 key 加密，密文丟回 client",
-                    json.dumps({"plain": plain, "envelope": envelope},
+        self._touch(cid)
+        self._event("encrypt", f"[{cid}] 收到 client 明碼 request → 用該 client key 加密，密文丟回 client",
+                    json.dumps({"client_id": cid, "plain": plain, "envelope": envelope},
                                ensure_ascii=False, indent=2))
         return envelope
 
-    def decrypt_respond(self, envelope):
-        key = self._require_key()
-        plain = decrypt_text(key, envelope)
-        self._event("decrypt", "收到 client 拋來的加密 respond → 用 key 解密，丟回 client",
-                    json.dumps({"envelope": envelope, "plain": plain},
+    def decrypt_respond(self, envelope, client_id=None):
+        cid, key = self._resolve(client_id)
+        plain = decrypt_text(key, envelope)  # server-sdk decrypts here
+        self._touch(cid)
+        self._event("decrypt", f"[{cid}] 收到加密 respond → server 端用 key 解密（debug 可看），丟回 client",
+                    json.dumps({"client_id": cid, "envelope": envelope, "plain": plain},
                                ensure_ascii=False, indent=2))
         return plain
 
-    def mock_api(self, envelope):
-        """Mock target API server: holds the same key (same process),
-        decrypts the request, builds a respond, encrypts it back.
-        A real internal API server must do the same with the same
-        envelope format (see app/envelope.py)."""
-        key = self._require_key()
-        plain = decrypt_text(key, envelope)
+    def mock_api(self, envelope, client_id=None):
+        """Mock target API: holds same key(s), decrypts, builds respond
+        (login shape -> access_token), encrypts back. Without client_id
+        it tries each enabled client key (envelope carries no id)."""
+        if client_id:
+            candidates = [self._resolve(client_id)]
+        else:
+            with self._lock:
+                candidates = [(i, c["key"]) for i, c in self._clients.items() if c["enabled"]]
+            if not candidates:
+                raise KeyNotSet("server 尚未設定任何 client key：請先設定 key")
+        last_exc = None
+        for cid, key in candidates:
+            try:
+                plain = decrypt_text(key, envelope)
+                break
+            except EnvelopeError as exc:
+                last_exc = exc
+        else:
+            raise last_exc
         try:
             echo = json.loads(plain)
         except ValueError:
             echo = plain
-        respond = {"ok": True, "mock_api": True, "echo": echo,
+        respond = {"ok": True, "mock_api": True, "client_id": cid,
                    "respond_time": time.strftime("%Y-%m-%d %H:%M:%S")}
+        if isinstance(echo, dict) and "username" in echo and "password" in echo:
+            respond.update({"access_token": "demo-" + secrets.token_hex(16),
+                            "token_type": "Bearer", "expires_in": 3600,
+                            "username": echo["username"]})
+        else:
+            respond["echo"] = echo
         respond_plain = json.dumps(respond, ensure_ascii=False)
         respond_envelope = encrypt_text(key, respond_plain)
-        self._event("mock", "mock API server 收到密文 → 解密處理 → 回加密 respond",
+        self._touch(cid)
+        self._event("mock", f"[{cid}] mock API 收到密文 → 解密處理 → 回加密 respond",
                     json.dumps({"request_plain": plain,
                                 "respond_plain": respond_plain,
                                 "respond_envelope": respond_envelope},
@@ -119,7 +208,23 @@ class DemoState:
     def snapshot(self):
         with self._lock:
             events = list(self.events)
-        return {**self.key_status(), "events": events, "sdk": sdk_status()}
+        return {**self.key_status(), "clients": self.list_clients(),
+                "debug": self.debug, "events": events, "sdk": sdk_status()}
+
+
+def state_from_env():
+    """Build state from DEMO_CLIENT_KEYS="id:key,id2:key2" + DEMO_DEBUG."""
+    state = DemoState(debug=os.environ.get("DEMO_DEBUG", "1") not in ("0", "false", ""))
+    raw = os.environ.get("DEMO_CLIENT_KEYS", "")
+    for pair in raw.split(","):
+        pair = pair.strip()
+        if not pair:
+            continue
+        cid, sep, key = pair.partition(":")
+        if not sep or not cid.strip() or not key:
+            raise ValueError("DEMO_CLIENT_KEYS format: client-a:key1,client-b:key2")
+        state.upsert_client(cid.strip(), key)
+    return state
 
 
 def sdk_status():
@@ -185,6 +290,15 @@ API server 回加密 respond → client 拋回本頁解密 → client UI 顯示�
 </div>
 
 <div class="card">
+ <div style="font-weight:700">多組 clients keys</div>
+ <label>client_id</label><input id="cid" placeholder="demo-client-1">
+ <label>該 client 的 key</label><input id="ckey" type="password" autocomplete="off">
+ <button id="addClient">新增/更新 client</button>
+ <button id="toggleDebug" class="ghost">切換 Debug</button>
+ <div id="clients" class="sub">載入中…</div>
+</div>
+
+<div class="card">
  <div style="font-weight:700">真 SDK facade 狀態</div>
  <p id="sdk" class="sub">載入中…</p>
 </div>
@@ -204,6 +318,10 @@ async function refresh(){
       '</code> length='+s.key_length
     : '<span class="warn">● key 未設定</span>（client 送出會被擋下並提示）';
   $("sdk").textContent=(s.sdk.found?"✓ ":"✗ ")+s.sdk.detail;
+  $("clients").innerHTML="debug="+(s.debug?"開（記錄內容）":"關（只記標題）")+"<br>"+
+    (s.clients.length?s.clients.map(c=>(c.enabled?"● ":"○ ")+c.client_id+
+      " fp=<code>"+c.fingerprint+"</code> 次數="+c.request_count+
+      " 最後="+(c.last_seen||"-")).join("<br>"):"尚無 client");
   if(s.events.length){
     $("events").innerHTML=s.events.slice().reverse().map(e=>
       '<div class="step"><span class="time">'+e.time+'</span> '+
@@ -223,6 +341,15 @@ $("setKey").onclick=async()=>{
 $("clearKey").onclick=async()=>{
   await fetch("/api/key/clear",{method:"POST"}); refresh();
 };
+$("addClient").onclick=async()=>{
+  const r=await fetch("/api/clients",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({client_id:$("cid").value,key:$("ckey").value})});
+  const d=await r.json(); if(!r.ok){alert(d.error||"失敗");return;}
+  $("ckey").value=""; refresh();};
+$("toggleDebug").onclick=async()=>{
+  const s=await (await fetch("/api/state")).json();
+  await fetch("/api/debug",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({enabled:!s.debug})}); refresh();};
 refresh(); setInterval(refresh,1000);
 </script></body></html>
 """
@@ -272,15 +399,33 @@ def make_handler(state):
                     return self._json(200, state.set_key(body.get("key")))
                 if self.path == "/api/key/clear":
                     return self._json(200, state.clear_key())
+                if self.path == "/api/clients":
+                    return self._json(200, {"clients": state.upsert_client(
+                        body.get("client_id"), body.get("key"), body.get("name"))})
+                if self.path == "/api/clients/delete":
+                    return self._json(200, {"clients": state.remove_client(body.get("client_id"))})
+                if self.path == "/api/clients/enabled":
+                    return self._json(200, {"clients": state.set_client_enabled(
+                        body.get("client_id"), body.get("enabled"))})
+                if self.path == "/api/debug":
+                    return self._json(200, state.set_debug(body.get("enabled")))
                 if self.path == "/api/encrypt-request":
-                    env = state.encrypt_request(body.get("plain"))
+                    env = state.encrypt_request(body.get("plain"), body.get("client_id"))
                     return self._json(200, {"envelope": env})
                 if self.path == "/api/decrypt-respond":
-                    plain = state.decrypt_respond(body.get("envelope"))
+                    plain = state.decrypt_respond(body.get("envelope"), body.get("client_id"))
                     return self._json(200, {"plain": plain})
-                if self.path == "/mock-api/echo":
-                    # bare envelope in, bare envelope out (external API shape)
-                    return self._json(200, state.mock_api(body))
+                if self.path.startswith("/mock-api/echo"):
+                    # bare envelope in, bare envelope out (external API shape);
+                    # optional ?client_id= or {"client_id":..,"envelope":..}
+                    cid = None
+                    if "client_id=" in self.path:
+                        cid = self.path.split("client_id=", 1)[1].split("&")[0]
+                    env = body
+                    if isinstance(body, dict) and "envelope" in body:
+                        cid = body.get("client_id") or cid
+                        env = body["envelope"]
+                    return self._json(200, state.mock_api(env, cid))
                 return self._json(404, {"error": "not found"})
             except KeyNotSet as exc:
                 return self._json(409, {"error": str(exc)})
@@ -293,7 +438,7 @@ def make_handler(state):
 
 
 def serve(host="127.0.0.1", port=8791, state=None):
-    state = state or DemoState()
+    state = state or state_from_env()
     httpd = ThreadingHTTPServer((host, port), make_handler(state))
     print(f"demo server UI: http://{host}:{port}/  "
           f"(mock API: http://{host}:{port}/mock-api/echo)", flush=True)
