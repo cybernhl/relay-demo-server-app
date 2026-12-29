@@ -31,7 +31,7 @@ object Sha256 {
                 val s1 = w[i-2].rotateRight(17) xor w[i-2].rotateRight(19) xor (w[i-2] ushr 10)
                 w[i] = w[i-16] + s0 + w[i-7] + s1
             }
-            var (a,b,c,d,e,f,g,hh) = h.toList()
+            var a=h[0]; var b=h[1]; var c=h[2]; var d=h[3]; var e=h[4]; var f=h[5]; var g=h[6]; var hh=h[7]
             for (i in 0 until 64) {
                 val s1 = e.rotateRight(6) xor e.rotateRight(11) xor e.rotateRight(25)
                 val ch = (e and f) xor (e.inv() and g)
