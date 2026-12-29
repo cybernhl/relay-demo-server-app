@@ -43,3 +43,5 @@ Python 版（`./run.sh --ui`）保留，envelope 格式互通，可混搭測試�
 - Spring Boot：server-sdk 本身可直接串 Spring Boot starter
   （relay-sdk-server 的 spring-boot starter，`relay.server.*` 設定），
   不必經過 demo UI；demo UI 是操作/除錯介面。
+
+> 流程標示更正：server-sdk 解密 respond，Debug 可看解密內容，解密結果給 client-sdk，demo-client 看到 body 內 access_token。

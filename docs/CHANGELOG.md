@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-29 流程標示更正
+- 流程標示更正：server-sdk 解密 respond，Debug 可看解密內容，解密結果給 client-sdk，demo-client 看到 body 內 access_token。
+
 ## v0.4.0-poc (2026-12-29)
 - 多組 clients keys 管理 UI（清單/fingerprint/啟停/次數）、Debug 內容檢視、CLI standalone（DEMO_CLIENT_KEYS）、Spring Boot 串接說明。
 
