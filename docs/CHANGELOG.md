@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.3.0-poc (2026-12-29)
+- CMP+KMP server demo：core（envelope/ServerService）+ shared UI（設 key/啟停/log）+ app/desktop + app/androidApp，Actions cmp workflow 出 desktop-jar 與 android-apk。
+
 ## v0.2.0-poc (2026-12-29)
 - key 加密 demo web UI（`./run.sh --ui`，預設 127.0.0.1:8791）：UI 設定
   key（只存記憶體、不落 repo、不印 log、只顯示 fingerprint）、加密 client

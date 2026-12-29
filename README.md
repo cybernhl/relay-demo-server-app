@@ -1,7 +1,7 @@
 # relay-demo-server-app
 
 ![CI](https://github.com/cybernhl/relay-demo-server-app/actions/workflows/ci.yml/badge.svg)
-Version: v0.2.0-poc
+Version: v0.3.0-poc
 
 Demo server application built on the server SDK — example processing
 service with prepare/response callbacks.
@@ -67,6 +67,9 @@ PYTHONPATH=../relay-sdk-server ./run.sh --config config.json
 ```
 加工密鑰以環境變數 `DEMO_PROCESSING_SECRET` 提供，勿寫入 repo。
 
+## 快速開始：CMP+KMP app（Android + Desktop JVM）
+core / shared / app 分層（對齊 chat 專案）：`core/` KMP 邏輯、`shared/` CMP 共用 UI、`app/desktop/` Desktop 入口、`app/androidApp/` Android 入口。Desktop `./gradlew :desktop:run`；Android APK 下載 Actions `cmp` workflow 的 `android-apk` artifact（或 `:androidApp:assembleDebug`）。詳見 [docs/cmp.md](docs/cmp.md)。
+
 ## 文件索引
 
 - [docs/README.md](docs/README.md)：文件總索引
@@ -85,3 +88,4 @@ PYTHONPATH=../relay-sdk-server ./run.sh --config config.json
 | 2026-12-24 | v0.1.0-poc | Git 工作規則：fetch/pull 先行、不開分支（docs/git-workflow.md） |
 - 2026-12-29 v0.1.0-poc：public 前整理：README 結構圖/職責表/文件索引、LICENSE 佔位提醒；secret 與 transport 洩漏掃描。
 | 2026-12-29 | v0.2.0-poc | key 加密 demo web UI：設定 key（記憶體 only）、加密 client 明碼 request、解密加密 respond、內建 mock API server、每步驟即時顯示、真 SDK facade 偵測標示 |
+| 2026-12-29 | v0.3.0-poc | CMP+KMP server demo：core（envelope/ServerService）+ shared UI（設 key/啟停/log）+ app/desktop + app/androidApp，Actions cmp workflow 出 desktop-jar 與 android-apk（docs/cmp.md） |

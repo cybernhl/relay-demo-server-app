@@ -9,3 +9,10 @@ credentials*
 secrets/
 *.log
 .DS_Store
+
+# CMP+KMP / Gradle
+.gradle/
+build/
+*/build/
+app/*/build/
+local.properties
