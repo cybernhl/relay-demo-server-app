@@ -15,7 +15,7 @@ compose.desktop {
                           org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi,
                           org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb)
             packageName = "RelayDemoServer"
-            packageVersion = "0.3.0"
+            packageVersion = "1.0.0"
         }
     }
 }
