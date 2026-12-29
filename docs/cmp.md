@@ -29,3 +29,17 @@ app/androidApp/ Android 入口（ComponentActivity + setContent）
    Desktop client 用 `http://127.0.0.1:8791`。真機同網段改 server 機器 IP。
 
 Python 版（`./run.sh --ui`）保留，envelope 格式互通，可混搭測試。
+
+## 多組 clients keys / Debug / CLI / Spring Boot（v0.4）
+- UI 可新增多組 client（client_id + 名稱 + key，或「產生示範 clients」）；
+  每個 client 用自己的 key 加解密，互不能解（core 測試驗證）。
+  clients 清單顯示 fingerprint、啟用/停用、request 次數、最後連線狀態；
+  key 只存記憶體、UI 不回顯。
+- Debug 開關：開啟後顯示各 client 傳來的明碼 request、密文、加密/解密
+  respond，方便除錯；關閉時不記錄內容。
+- CLI standalone（Desktop）：`--cli --port 8791`，keys 由環境變數
+  `DEMO_CLIENT_KEYS="client-a:key1,client-b:key2"` 提供（不入 repo）；
+  `--debug` 印內容。Desktop jar/run 皆可帶參數。
+- Spring Boot：server-sdk 本身可直接串 Spring Boot starter
+  （relay-sdk-server 的 spring-boot starter，`relay.server.*` 設定），
+  不必經過 demo UI；demo UI 是操作/除錯介面。

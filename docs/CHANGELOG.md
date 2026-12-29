@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.4.0-poc (2026-12-29)
+- 多組 clients keys 管理 UI（清單/fingerprint/啟停/次數）、Debug 內容檢視、CLI standalone（DEMO_CLIENT_KEYS）、Spring Boot 串接說明。
+
 ## v0.3.0-poc (2026-12-29)
 - CMP+KMP server demo：core（envelope/ServerService）+ shared UI（設 key/啟停/log）+ app/desktop + app/androidApp，Actions cmp workflow 出 desktop-jar 與 android-apk。
 

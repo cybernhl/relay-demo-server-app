@@ -1,7 +1,7 @@
 # relay-demo-server-app
 
 ![CI](https://github.com/cybernhl/relay-demo-server-app/actions/workflows/ci.yml/badge.svg)
-Version: v0.3.0-poc
+Version: v0.4.0-poc
 
 Demo server application built on the server SDK — example processing
 service with prepare/response callbacks.
@@ -89,3 +89,4 @@ core / shared / app 分層（對齊 chat 專案）：`core/` KMP 邏輯、`share
 - 2026-12-29 v0.1.0-poc：public 前整理：README 結構圖/職責表/文件索引、LICENSE 佔位提醒；secret 與 transport 洩漏掃描。
 | 2026-12-29 | v0.2.0-poc | key 加密 demo web UI：設定 key（記憶體 only）、加密 client 明碼 request、解密加密 respond、內建 mock API server、每步驟即時顯示、真 SDK facade 偵測標示 |
 | 2026-12-29 | v0.3.0-poc | CMP+KMP server demo：core（envelope/ServerService）+ shared UI（設 key/啟停/log）+ app/desktop + app/androidApp，Actions cmp workflow 出 desktop-jar 與 android-apk（docs/cmp.md） |
+| 2026-12-29 | v0.4.0-poc | 多組 clients keys 管理 UI（清單/fingerprint/啟停/次數）、Debug 內容檢視、CLI standalone（DEMO_CLIENT_KEYS）、Spring Boot 串接說明 |
