@@ -14,7 +14,8 @@ class ServerService(
     private val keyProvider: () -> String,
     private val log: (String) -> Unit
 ) {
-    fun handle(path: String, body: String): Pair<Int, String> = try {
+    fun handle(path: String, body: String): Pair<Int, String> {
+        return try {
         when {
             path.startsWith("/health") ->
                 200 to "{\"ok\":true,\"key_set\":${keyProvider().isNotEmpty()}}"
@@ -47,6 +48,7 @@ class ServerService(
     } catch (e: Envelope.EnvelopeException) {
         log("✗ ${e.message}")
         400 to errorJson(e.message ?: "envelope error")
+        }
     }
     private fun errorJson(msg: String) = "{\"error\":\"${JsonMini.escape(msg)}\"}"
 }
