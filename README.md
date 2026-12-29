@@ -22,6 +22,8 @@ service with prepare/response callbacks.
 relay-demo-server-app/
 ├── app/
 │   ├── processing.py   加工 callback 範例（整合者要寫的部分）
+│   ├── demo_ui.py      key 加密 demo web UI + mock API server
+│   ├── envelope.py     demo 密文 envelope 加解密
 │   └── main.py         啟動入口（載入設定、掛 SDK）
 ├── config.example.json 設定範例（真值與密鑰不入 repo）
 ├── run.sh              啟動腳本（--check 本機驗證 callback）
@@ -33,6 +35,7 @@ relay-demo-server-app/
 |---|---|
 | `app/processing.py` | `prepare_request` / `process_response` 兩個 callback |
 | `app/main.py` | 組裝：讀設定、建立 SDK、啟動 session 等待 |
+| `app/demo_ui.py` / `envelope.py` | key 加密 demo UI（key 只在記憶體）與密文 envelope |
 | `run.sh` | 一鍵啟動/檢查；正式啟動需 server SDK 在 PYTHONPATH |
 
 ## 快速開始：key 加密 demo UI（Sit 流程）
