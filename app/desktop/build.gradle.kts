@@ -5,6 +5,7 @@ plugins {
 }
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":core"))
     implementation(compose.desktop.currentOs)
 }
 compose.desktop {
