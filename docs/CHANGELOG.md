@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.2.0-poc (2026-12-29)
+- key 加密 demo web UI（`./run.sh --ui`，預設 127.0.0.1:8791）：UI 設定
+  key（只存記憶體、不落 repo、不印 log、只顯示 fingerprint）、加密 client
+  明碼 request（`POST /api/encrypt-request`）、解密加密 respond
+  （`POST /api/decrypt-respond`）、內建 mock API server
+  （`POST /mock-api/echo`，同 process 持同一把 key 回加密 respond）、
+  每步驟即時顯示、真 SDK facade（PYTHONPATH）偵測狀態標示（demo 內建
+  鏈路與真 SDK session 分開標明）。
+- `app/envelope.py`：與 client demo 共用 envelope 格式（stdlib-only
+  HMAC-SHA256-CTR + encrypt-then-MAC，demo 層；非 SDK session 加密）。
+- tests/test_demo_ui.py（envelope roundtrip/竄改/錯 key、未設 key 擋下、
+  mock 全流程、key 不出現在狀態快照）；CI 一併跑。
+
+## 2026-12-29 public 前整理
+
+- README 補結構圖（core/shared/app 分層對照）、模組職責表、快速開始、文件索引；LICENSE proprietary 佔位提醒（授權待 owner 決定）
+- secret 掃描（工作樹 + git history）：無真實密碼/token/私鑰，命中皆範例/測試佔位值
+- transport 洩漏檢查：公開面（README/plugin/demo）維持中性用語；技術文件與程式碼內部實作細節屬內部文件，public 前由 owner 決定揭露範圍
+
 ## v0.1.0-poc (2026-12-24)
 
 - 2026-12-24：Git 工作規則 docs/git-workflow.md（動手前 fetch/pull --rebase 同步、不開分支、禁止 force push）

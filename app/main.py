@@ -10,7 +10,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="validate callbacks only")
     ap.add_argument("--config", default="config.example.json")
+    ap.add_argument("--ui", action="store_true",
+                    help="serve the key-encryption demo web UI + mock API server")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8791)
     args = ap.parse_args()
+    if args.ui:
+        from app.demo_ui import serve
+        return serve(args.host, args.port)
     if args.check:
         req = prepare_request({"method": "GET", "url": "https://api.example.com/v1/ping", "headers": {}, "body": ""})
         resp = process_response({"status": 200, "headers": {}, "body": json.dumps({"ok": True})})
